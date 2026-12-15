@@ -1,0 +1,8 @@
+{
+  "name": "neon-noir",
+  "version": "0.1.0",
+  "description": "Cyberpunk / neo-noir theme for Claude: rainy neon megacity backdrop, chamfered neon messages, synth ambience, netrunner voice. Toggle with /cyber.",
+  "author": { "name": "ardanogay" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
