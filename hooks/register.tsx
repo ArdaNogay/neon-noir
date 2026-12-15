@@ -368,7 +368,7 @@ export const register: Register = on => {
     return (
       <Box>
         <Text color="#ff2a6d" bold>
-          {cells} NEON//NOIR{' '}
+          {cells === IDLE_MATRIX ? '◢◤' : cells} NEON//NOIR{' '}
         </Text>
         <Text color="#00e5ff">▸ {LINES[n % LINES.length]} </Text>
         <Text dimColor>· /cyber off</Text>
