@@ -2,6 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { Hook, Register, ThemeSetArgs, ThemeSound, ThemeStyle } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
+import { draw, frame, IDLE_MATRIX, WORK_PATTERNS } from './matrix'
+import type { Pattern } from './matrix'
 import { SCENE } from './scene'
 
 // ── Palette ─────────────────────────────────────────────────────────────
@@ -178,7 +180,7 @@ const TOOL_STATUS: Record<string, readonly string[]> = {
 const TOOL_FALLBACK = ['⚙ Alt sistem çalışıyor', '⚙ Daemon iş başında', '⚙ İşlem kuyruğunda']
 const THINKING = ['▮ Uplink kuruldu · sinyal işleniyor', '▮ Nöral ağ ısınıyor', '▮ Paket alındı · çözümleniyor', '▮ Matrix\'e dalınıyor']
 const DONE = ['◼ Bağlantı beklemede · operatör, komutun?', '◼ Sinyal temiz · sıradaki görev?', '◼ Matrix sessiz · girişini bekliyorum']
-const IDLE = '◢ NEON//NOIR · matrix seni bekliyor'
+const IDLE = 'NEON//NOIR · matrix seni bekliyor'
 
 function pick(list: readonly string[]): string {
   return list[Math.floor(Math.random() * list.length)] ?? list[0] ?? ''
@@ -186,10 +188,42 @@ function pick(list: readonly string[]): string {
 
 const line = atom({ plugin: 'neon-noir', key: 'line' } as const, 0)
 const isOn = atom({ plugin: 'neon-noir', key: 'isOn' } as const, false)
+const matrixFrame = atom({ plugin: 'neon-noir', key: 'frame' } as const, IDLE_MATRIX)
 
 const STORE_KEY = 'enabled'
 
 type Engine = Parameters<Hook<'command.run'>>[0]
+
+// ── The 4x4 matrix: lights run across it while Claude works ─────────────
+const FRAME_MS = 160
+let timer: { cancel: () => void } | undefined
+let tick = 0
+let pattern: Pattern = 'spiral'
+let workPattern: Pattern = 'spiral'
+let phrase = ''
+
+function show($: Engine, cells: string): void {
+  $.ui.status(`${cells} ${phrase}`)
+  void update($, matrixFrame, () => cells)
+}
+
+function startMatrix($: Engine, next: Pattern): void {
+  pattern = next
+  if (timer !== undefined) return
+  tick = 0
+  show($, draw(frame(pattern, tick)))
+  timer = $.clock.every(FRAME_MS, () => {
+    tick += 1
+    show($, draw(frame(pattern, tick)))
+  })
+}
+
+function stopMatrix($: Engine, text: string): void {
+  timer?.cancel()
+  timer = undefined
+  phrase = text
+  show($, IDLE_MATRIX)
+}
 
 
 async function applyLook($: Engine): Promise<void> {
@@ -209,7 +243,8 @@ async function applyLook($: Engine): Promise<void> {
       set = await $.theme.set(BASE)
     }
   }
-  $.ui.status(IDLE)
+  phrase = IDLE
+  show($, IDLE_MATRIX)
   if (!set.isDrawn) {
     $.ui.log(`neon-noir: look not drawn: ${set.reason}`)
   }
@@ -225,6 +260,8 @@ async function turnOff($: Engine): Promise<void> {
   await $.store.set(STORE_KEY, false)
   await update($, isOn, () => false)
   await $.theme.clear()
+  timer?.cancel()
+  timer = undefined
   $.ui.status(undefined)
 }
 
@@ -282,14 +319,22 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     if (await read($, isOn)) {
-      $.ui.status(pick(THINKING))
+      phrase = pick(THINKING)
+      workPattern = WORK_PATTERNS[Math.floor(Math.random() * WORK_PATTERNS.length)] ?? 'spiral'
+      startMatrix($, workPattern)
     }
     return next(e)
   })
 
   on('tool.call', async ($, e, next) => {
     if (e.agentId === undefined && (await read($, isOn))) {
-      $.ui.status(pick(TOOL_STATUS[e.tool] ?? TOOL_FALLBACK))
+      phrase = pick(TOOL_STATUS[e.tool] ?? TOOL_FALLBACK)
+      startMatrix($, e.tool === 'AskUserQuestion' ? 'pulse' : workPattern)
+      const ran = await next(e)
+      if (e.tool === 'AskUserQuestion') {
+        pattern = workPattern
+      }
+      return ran
     }
     return next(e)
   })
@@ -298,7 +343,7 @@ export const register: Register = on => {
     await update($, line, n => (n + 1) % LINES.length)
     const done = await next(e)
     if (e.agentId === undefined && (await read($, isOn))) {
-      $.ui.status(pick(DONE))
+      stopMatrix($, pick(DONE))
     }
     return done
   })
@@ -318,11 +363,12 @@ export const register: Register = on => {
     }
     const { Box, Text } = $.ui.resolve(e)
     const n = await read($, line)
+    const cells = await read($, matrixFrame)
 
     return (
       <Box>
         <Text color="#ff2a6d" bold>
-          ◢◤ NEON//NOIR{' '}
+          {cells} NEON//NOIR{' '}
         </Text>
         <Text color="#00e5ff">▸ {LINES[n % LINES.length]} </Text>
         <Text dimColor>· /cyber off</Text>
