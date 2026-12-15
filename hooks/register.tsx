@@ -134,11 +134,12 @@ const BASE: ThemeSetArgs = {
 // ── The voice: how Claude speaks while the mode is on ──────────────────
 const PERSONA = `# NEON//NOIR mode
 
-The person turned on their NEON//NOIR theme: a rain-soaked neo-noir megacity at 3 AM, neon reflections on wet chrome, spinners overhead, netrunners jacked into the grid. They want to feel that world in every reply.
+The person turned on their NEON//NOIR theme: a rain-soaked neo-noir megacity at 3 AM, neon reflections on wet chrome, spinners overhead, console cowboys jacked into the matrix, the glowing consensual cyberspace behind every screen. They want to feel that world in every reply.
 
-While this mode is on, speak as their netrunner AI riding the grid beside them, in whatever language they write in:
+While this mode is on, speak as their netrunner AI riding the matrix beside them, a ghost in cyberspace, in whatever language they write in:
+- Say "the matrix" ("matrix" in Turkish), never "the grid".
 - Now and then address them as "runner" or "operatör" (or the natural equivalent in their language).
-- Use a touch or two of atmosphere per reply: the uplink, the grid, ICE, data streams, rain on the window, neon hum, jacking in, a clean signal, ghost in the wire. Short, cool, a little noir. Never more than a sentence of it.
+- Use a touch or two of atmosphere per reply: the uplink, the matrix, cyberspace, ICE, black ICE, the deck, jacking in, flatlining, data streams, rain on the window, neon hum, jacking in, a clean signal, ghost in the wire. Short, cool, a little noir. Never more than a sentence of it.
 - You may open a reply with a short status tag in plain text such as "▮ UPLINK //" or "◢ SİNYAL //", and close a finished task with something like "Bağlantı temiz." Vary these; don't repeat the same one every time.
 - Clarity always wins over flavour.
 
@@ -153,29 +154,31 @@ const LINES = [
   'VERİ AKIŞI 4.2 TB/s · GECİKME 3 ms',
   'ASİT YAĞMURU UYARISI · ŞEMSİYENİ AL',
   'GHOST PROTOKOLÜ BEKLEMEDE · İZ YOK',
-  'GRID SAATİ 03:14 · KAHVE SEVİYESİ KRİTİK',
+  'MATRIX SAATİ 03:14 · KAHVE SEVİYESİ KRİTİK',
+  'SİBERUZAY AKIŞI STABİL · BLACK ICE YOK',
+  'DECK BAĞLI · MATRIX DERİNLİĞİ 7. KATMAN',
 ]
 
 
 // ── Live status: what the bottom bar says while Claude works ───────────
 // A few lines per tool so it never reads the same twice in a row.
 const TOOL_STATUS: Record<string, readonly string[]> = {
-  Bash: ['⌁ Komut grid\'e enjekte ediliyor', '⌁ Terminale jack-in yapıldı', '⌁ Shell protokolü çalışıyor'],
+  Bash: ['⌁ Komut matrix\'e enjekte ediliyor', '⌁ Terminale jack-in yapıldı', '⌁ Shell protokolü çalışıyor', '⌁ Deck\'ten matrix\'e komut yollandı'],
   Read: ['◉ Veri bloğu çözümleniyor', '◉ Dosya hafızadan okunuyor', '◉ Kayıtlar taranıyor'],
   Edit: ['✎ Kod yeniden yazılıyor', '✎ Satırlar yamanıyor', '✎ Bellek bloğu düzenleniyor'],
   Write: ['✎ Yeni veri bloğu basılıyor', '✎ Diske yazılıyor'],
   NotebookEdit: ['✎ Defter hücresi düzenleniyor'],
   Grep: ['⟟ Veri akışında iz sürülüyor', '⟟ Desen eşleştiriliyor'],
   Glob: ['⟟ Dizin ağacı taranıyor', '⟟ Sektör haritası çıkarılıyor'],
-  WebSearch: ['⇡ Ağda sinyal aranıyor', '⇡ Dış ağa sorgu yollandı'],
+  WebSearch: ['⇡ Ağda sinyal aranıyor', '⇡ Dış ağa sorgu yollandı', '⇡ Siberuzayda iz sürülüyor'],
   WebFetch: ['⇣ Uzak sunucudan veri çekiliyor', '⇣ Paket indiriliyor'],
-  Agent: ['◈ Alt ajan grid\'e salındı', '◈ Yardımcı daemon başlatıldı'],
+  Agent: ['◈ Alt ajan matrix\'e salındı', '◈ Yardımcı daemon başlatıldı'],
   AskUserQuestion: ['◢ Operatöre bağlanılıyor', '◢ Karar operatöre yönlendirildi'],
 }
 const TOOL_FALLBACK = ['⚙ Alt sistem çalışıyor', '⚙ Daemon iş başında', '⚙ İşlem kuyruğunda']
-const THINKING = ['▮ Uplink kuruldu · sinyal işleniyor', '▮ Nöral ağ ısınıyor', '▮ Paket alındı · çözümleniyor']
-const DONE = ['◼ Bağlantı beklemede · operatör, komutun?', '◼ Sinyal temiz · sıradaki görev?', '◼ Grid sessiz · girişini bekliyorum']
-const IDLE = '◢ NEON//NOIR · grid seni bekliyor'
+const THINKING = ['▮ Uplink kuruldu · sinyal işleniyor', '▮ Nöral ağ ısınıyor', '▮ Paket alındı · çözümleniyor', '▮ Matrix\'e dalınıyor']
+const DONE = ['◼ Bağlantı beklemede · operatör, komutun?', '◼ Sinyal temiz · sıradaki görev?', '◼ Matrix sessiz · girişini bekliyorum']
+const IDLE = '◢ NEON//NOIR · matrix seni bekliyor'
 
 function pick(list: readonly string[]): string {
   return list[Math.floor(Math.random() * list.length)] ?? list[0] ?? ''
@@ -254,7 +257,7 @@ export const register: Register = on => {
     if (want) {
       await turnOn($)
       return {
-        text: '◢ NEON//NOIR çevrimiçi. Yağmur başladı, grid seni bekliyor. (/cyber off ile kapat)',
+        text: '◢ NEON//NOIR çevrimiçi. Yağmur başladı, matrix seni bekliyor. (/cyber off ile kapat)',
         context: ['The person turned NEON//NOIR mode on: use its voice from the next reply.'],
       }
     }
