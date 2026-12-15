@@ -156,6 +156,31 @@ const LINES = [
   'GRID SAATİ 03:14 · KAHVE SEVİYESİ KRİTİK',
 ]
 
+
+// ── Live status: what the bottom bar says while Claude works ───────────
+// A few lines per tool so it never reads the same twice in a row.
+const TOOL_STATUS: Record<string, readonly string[]> = {
+  Bash: ['⌁ Komut grid\'e enjekte ediliyor', '⌁ Terminale jack-in yapıldı', '⌁ Shell protokolü çalışıyor'],
+  Read: ['◉ Veri bloğu çözümleniyor', '◉ Dosya hafızadan okunuyor', '◉ Kayıtlar taranıyor'],
+  Edit: ['✎ Kod yeniden yazılıyor', '✎ Satırlar yamanıyor', '✎ Bellek bloğu düzenleniyor'],
+  Write: ['✎ Yeni veri bloğu basılıyor', '✎ Diske yazılıyor'],
+  NotebookEdit: ['✎ Defter hücresi düzenleniyor'],
+  Grep: ['⟟ Veri akışında iz sürülüyor', '⟟ Desen eşleştiriliyor'],
+  Glob: ['⟟ Dizin ağacı taranıyor', '⟟ Sektör haritası çıkarılıyor'],
+  WebSearch: ['⇡ Ağda sinyal aranıyor', '⇡ Dış ağa sorgu yollandı'],
+  WebFetch: ['⇣ Uzak sunucudan veri çekiliyor', '⇣ Paket indiriliyor'],
+  Agent: ['◈ Alt ajan grid\'e salındı', '◈ Yardımcı daemon başlatıldı'],
+  AskUserQuestion: ['◢ Operatöre bağlanılıyor', '◢ Karar operatöre yönlendirildi'],
+}
+const TOOL_FALLBACK = ['⚙ Alt sistem çalışıyor', '⚙ Daemon iş başında', '⚙ İşlem kuyruğunda']
+const THINKING = ['▮ Uplink kuruldu · sinyal işleniyor', '▮ Nöral ağ ısınıyor', '▮ Paket alındı · çözümleniyor']
+const DONE = ['◼ Bağlantı beklemede · operatör, komutun?', '◼ Sinyal temiz · sıradaki görev?', '◼ Grid sessiz · girişini bekliyorum']
+const IDLE = '◢ NEON//NOIR · grid seni bekliyor'
+
+function pick(list: readonly string[]): string {
+  return list[Math.floor(Math.random() * list.length)] ?? list[0] ?? ''
+}
+
 const line = atom({ plugin: 'neon-noir', key: 'line' } as const, 0)
 const isOn = atom({ plugin: 'neon-noir', key: 'isOn' } as const, false)
 
@@ -181,7 +206,7 @@ async function applyLook($: Engine): Promise<void> {
       set = await $.theme.set(BASE)
     }
   }
-  $.ui.status('◢ NEON//NOIR')
+  $.ui.status(IDLE)
   if (!set.isDrawn) {
     $.ui.log(`neon-noir: look not drawn: ${set.reason}`)
   }
@@ -251,9 +276,28 @@ export const register: Register = on => {
     }
   })
 
+
+  on('prompt.submit', async ($, e, next) => {
+    if (await read($, isOn)) {
+      $.ui.status(pick(THINKING))
+    }
+    return next(e)
+  })
+
+  on('tool.call', async ($, e, next) => {
+    if (e.agentId === undefined && (await read($, isOn))) {
+      $.ui.status(pick(TOOL_STATUS[e.tool] ?? TOOL_FALLBACK))
+    }
+    return next(e)
+  })
+
   on('turn.complete', async ($, e, next) => {
     await update($, line, n => (n + 1) % LINES.length)
-    return next(e)
+    const done = await next(e)
+    if (e.agentId === undefined && (await read($, isOn))) {
+      $.ui.status(pick(DONE))
+    }
+    return done
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
