@@ -203,7 +203,7 @@ let workPattern: Pattern = 'spiral'
 let phrase = ''
 
 function show($: Engine, cells: string): void {
-  $.ui.status(`${cells} ${phrase}`)
+  $.ui.status(`${phrase}  ${cells}`)
   void update($, matrixFrame, () => cells)
 }
 
