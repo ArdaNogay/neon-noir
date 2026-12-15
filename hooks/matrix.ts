@@ -23,8 +23,7 @@ export function draw(lit: readonly boolean[]): string {
 }
 
 // The blank Braille pattern (U+2800) draws as a "?" box in the app's status
-// font. Frames always light the corners so a half is never empty; this is a
-// guard only.
+// font. frame() never leaves a half empty; this is a guard only.
 const BLANK = '\u2002'
 function cell(dots: number): string {
   return dots === 0 ? BLANK : String.fromCharCode(0x2800 + dots)
@@ -44,13 +43,20 @@ export type Pattern = 'sweep-right' | 'sweep-left' | 'spiral' | 'paradox' | 'rai
 
 export const WORK_PATTERNS: readonly Pattern[] = ['sweep-right', 'sweep-left', 'spiral', 'paradox', 'rain', 'diagonal']
 
-// The four corners stay lit in every frame, like the bezel of a display.
-// Each Braille half then always has a dot, so the matrix never changes width.
-const CORNERS = new Set([0, 3, 12, 15])
+// A half (two columns) left with no dot would need the blank Braille cell,
+// which the status font can't draw, or a space, which is narrower. So an
+// empty half lights one anchor dot in its bottom outer corner instead.
+const LEFT_HALF = [0, 1, 4, 5, 8, 9, 12, 13]
+const RIGHT_HALF = [2, 3, 6, 7, 10, 11, 14, 15]
+const LEFT_ANCHOR = 12
+const RIGHT_ANCHOR = 15
 
-/** The cells lit at frame `t` of a pattern, corners included. */
+/** The cells lit at frame `t` of a pattern, an anchor dot in any empty half. */
 export function frame(pattern: Pattern, t: number): boolean[] {
-  return rawFrame(pattern, t).map((on, i) => on || CORNERS.has(i))
+  const lit = rawFrame(pattern, t)
+  if (!LEFT_HALF.some(i => lit[i])) lit[LEFT_ANCHOR] = true
+  if (!RIGHT_HALF.some(i => lit[i])) lit[RIGHT_ANCHOR] = true
+  return lit
 }
 
 function rawFrame(pattern: Pattern, t: number): boolean[] {
@@ -92,13 +98,13 @@ function rawFrame(pattern: Pattern, t: number): boolean[] {
       return grid((r, c) => r + c === d || r + c === d - 1)
     }
     case 'pulse': {
-      // Waiting on the operator: the core and a few edge dots take turns.
+      // Waiting on the operator: the core and the corners take turns.
       const core = t % 4 < 2
       return grid((r, c) => {
         const inner = r > 0 && r < 3 && c > 0 && c < 3
-        const edgeMid = (r === 0 || r === 3) !== (c === 0 || c === 3) && (r === 1 || r === 2 || c === 1 || c === 2)
-        // Never the full outline: the full outline means idle.
-        return core ? inner : edgeMid && (r + c) % 2 === 1
+        const corner = (r === 0 || r === 3) && (c === 0 || c === 3)
+        // Corners, not the full frame: the full frame means idle.
+        return core ? inner : corner
       })
     }
   }

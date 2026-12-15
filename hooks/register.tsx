@@ -195,7 +195,7 @@ const STORE_KEY = 'enabled'
 type Engine = Parameters<Hook<'command.run'>>[0]
 
 // ── The 4x4 matrix: lights run across it while Claude works ─────────────
-const FRAME_MS = 160
+const FRAME_MS = 110
 let timer: { cancel: () => void } | undefined
 let tick = 0
 let pattern: Pattern = 'spiral'
